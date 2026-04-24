@@ -1,4 +1,5 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -28,26 +29,39 @@ public class PriorityQueueTest : MonoBehaviour
 
 public class PriorityQueue<TElement, TPriority>
 {
-    private List<(TElement element, TPriority priority)> queue = new();
+    private List<(TElement element, TPriority priority)> heap = new();
 
-    public int Count { get => queue.Count; }
+    IComparer<TPriority> comparer;
+
+    public PriorityQueue()
+    {
+        heap = new();
+        comparer = Comparer<TPriority>.Default;
+    }
+
+    public PriorityQueue(Comparer<TPriority> comparer)
+    {
+        heap = new();
+        this.comparer = comparer;
+    }
+
+    public int Count { get => heap.Count; }
 
     public void Enqueue(TElement element, TPriority priority)
     {
         int currentPosition = Count;
-        Comparer<TPriority> comparer = Comparer<TPriority>.Default;
-        queue.Add((element, priority));
+        heap.Add((element, priority));
 
         while (currentPosition > 0)
         {
             int parentPosition = (currentPosition - 1) / 2;
 
-            int compare = comparer.Compare(priority, queue[parentPosition].priority);
+            int compare = comparer.Compare(priority, heap[parentPosition].priority);
             if (compare < 0)
             {
-                var temp = queue[parentPosition];
-                queue[parentPosition] = queue[currentPosition];
-                queue[currentPosition] = temp;
+                var temp = heap[parentPosition];
+                heap[parentPosition] = heap[currentPosition];
+                heap[currentPosition] = temp;
 
                 currentPosition = parentPosition;
             }
@@ -60,12 +74,12 @@ public class PriorityQueue<TElement, TPriority>
 
     public TElement Dequeue()
     {
-        var returnValue = queue[0];
 
-        queue[0] = queue[Count - 1];
-        queue.RemoveAt(Count - 1);
+        var returnValue = heap[0];
 
-        Comparer<TPriority> comparer = Comparer<TPriority>.Default;
+        heap[0] = heap[Count - 1];
+        heap.RemoveAt(Count - 1);
+
         int currentPosition = 0;
 
         while (true)
@@ -77,12 +91,12 @@ public class PriorityQueue<TElement, TPriority>
 
             if (childPositionL < Count)
             {
-                childCompareL = comparer.Compare(queue[currentPosition].priority, queue[childPositionL].priority);
+                childCompareL = comparer.Compare(heap[currentPosition].priority, heap[childPositionL].priority);
             }
 
             if (childPositionR < Count)
             {
-                childCompareR = comparer.Compare(queue[currentPosition].priority, queue[childPositionR].priority);
+                childCompareR = comparer.Compare(heap[currentPosition].priority, heap[childPositionR].priority);
             }
 
             if (childCompareL > 0 || childCompareR > 0)
@@ -90,7 +104,7 @@ public class PriorityQueue<TElement, TPriority>
                 int changeTarget = 0;
                 if (childCompareL > 0 && childCompareR > 0)
                 {
-                    int lrCompare = comparer.Compare(queue[childPositionL].priority, queue[childPositionR].priority);
+                    int lrCompare = comparer.Compare(heap[childPositionL].priority, heap[childPositionR].priority);
 
                     changeTarget = lrCompare < 0 ? childPositionL : childPositionR;
                 }
@@ -103,9 +117,9 @@ public class PriorityQueue<TElement, TPriority>
                     changeTarget = childPositionR;
                 }
 
-                var temp = queue[changeTarget];
-                queue[changeTarget] = queue[currentPosition];
-                queue[currentPosition] = temp;
+                var temp = heap[changeTarget];
+                heap[changeTarget] = heap[currentPosition];
+                heap[currentPosition] = temp;
 
                 currentPosition = changeTarget;
             }
@@ -120,11 +134,11 @@ public class PriorityQueue<TElement, TPriority>
 
     public TElement Peek()
     {
-        return queue[0].element;
+        return heap[0].element;
     }
 
     public void Clear()
     {
-        queue.Clear();
+        heap.Clear();
     }
 }
